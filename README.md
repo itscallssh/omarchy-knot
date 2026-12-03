@@ -43,6 +43,14 @@ omarchy plugin add https://github.com/itscallssh/omarchy-knot.git --enable
 
 Then put it on the bar from the bar settings, or with `omarchy bar put io.github.itscallssh.knot --section right`.
 
+### Updating
+
+```bash
+omarchy plugin update io.github.itscallssh.knot
+```
+
+Your level and progress are kept.
+
 Your progress (your level, the highest level you've reached, and how many boards you've cleared) is saved in `~/.local/state/omarchy-knot/progress.json`.
 
 ## It fits your desktop

@@ -26,6 +26,14 @@ Item {
 
   signal pullRequested(int id)
   signal hoverChanged(int id)
+  signal mouseMoved()
+
+  // While the keyboard plays, the mouse is asleep: nothing lights under it
+  // until it really moves again.
+  property real lastX: -1
+  property real lastY: -1
+  property real wakeX: -1
+  property real wakeY: -1
 
   readonly property int cols: game ? game.board.w : 1
   readonly property int rows: game ? game.board.h : 1
@@ -71,7 +79,10 @@ Item {
   onSelectedChanged: canvas.requestPaint()
   onHoveredChanged: canvas.requestPaint()
   onHintedChanged: canvas.requestPaint()
-  onShowCursorChanged: canvas.requestPaint()
+  onShowCursorChanged: {
+    if (showCursor) { wakeX = lastX; wakeY = lastY }
+    canvas.requestPaint()
+  }
   onGameChanged: { motions = []; canvas.requestPaint() }
   onForegroundChanged: canvas.requestPaint()
   onAccentChanged: canvas.requestPaint()
@@ -183,7 +194,7 @@ Item {
         var alpha = 0.92
         var width = 0.18
         if (i === root.hinted) { color = root.accent; alpha = 0.55 + 0.45 * pulse }
-        if (i === root.hovered || (root.showCursor && i === root.selected)) { color = root.accent; alpha = 1 } // only the arrow itself lights up, same size, nothing around it
+        if ((i === root.hovered && !root.showCursor) || (root.showCursor && i === root.selected)) { color = root.accent; alpha = 1 } // only the arrow itself lights up, same size, nothing around it
         if (flash[i] > 0) color = mix(color, root.urgent, Math.min(1, flash[i] * 1.4))
 
         if (esc) {
@@ -227,7 +238,7 @@ Item {
     anchors.fill: parent
     hoverEnabled: true
     enabled: root.interactive
-    cursorShape: root.hovered >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+    cursorShape: root.hovered >= 0 && !root.showCursor ? Qt.PointingHandCursor : Qt.ArrowCursor
     function idAt(mx, my) {
       if (!root.game || root.cell <= 0) return -1
       var cx = Math.floor((mx - root.originX) / root.cell)
@@ -235,11 +246,18 @@ Item {
       return Model.arrowAt(root.game, cx, cy)
     }
     onPositionChanged: function(mouse) {
+      root.lastX = mouse.x; root.lastY = mouse.y
+      if (root.showCursor) {
+        if (root.wakeX < 0) { root.wakeX = mouse.x; root.wakeY = mouse.y; return }
+        if (Math.abs(mouse.x - root.wakeX) + Math.abs(mouse.y - root.wakeY) < 8) return
+        root.mouseMoved()
+      }
       var id = idAt(mouse.x, mouse.y)
       if (id !== root.hovered) { root.hovered = id; root.hoverChanged(id) }
     }
     onExited: { root.hovered = -1; root.hoverChanged(-1) }
     onClicked: function(mouse) {
+      root.mouseMoved()
       var id = idAt(mouse.x, mouse.y)
       if (id >= 0) root.pullRequested(id)
     }

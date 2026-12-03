@@ -4,7 +4,7 @@
 # directory of frames).
 #   tools/look.sh <out.png|out-dir> [theme] [language]
 # LOOK_PLAN is a space separated list of steps, one per LOOK_STEP ms:
-#   level:N  open  hint  pull  blocked  solve:K  win  lose  move:DX,DY  idle
+#   level:N  open  hint  pull  blocked  solve:K  win  lose  move:DX,DY  hover:ID  idle
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 out=$(realpath -m "$1"); theme=${2:-tokyo-night}; lang=${3:-en}
@@ -106,6 +106,7 @@ ShellRoot {
       else if (s === "lose") { for (var j = 0; j < 3; j++) w.pull(root.freeArrow(true)) }
       else if (parts[0] === "move") { var d = arg.split(","); w.move(Number(d[0]), Number(d[1])) }
       else if (s === "enter") w.activate()
+      else if (parts[0] === "hover") { var b = w.boardItem; b.hovered = Number(arg); b.lastX = 5; b.lastY = 5; w.keyboardUsed = false }
     }
   }
   Timer { id: quitTimer; interval: 300; onTriggered: Qt.quit() }

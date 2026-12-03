@@ -204,7 +204,13 @@ Panel {
     if (phase !== "playing" || !game) return
     // The board is a picture, not text: left is left in every language.
     if (LayoutMirroring.enabled) dx = -dx
-    if (!keyboardUsed) { keyboardUsed = true; if (selected >= 0 && game.alive[selected]) return }
+    if (!keyboardUsed) {
+      keyboardUsed = true
+      // Pick up where the mouse was, so the keys start from what you were looking at.
+      var h = boardItem ? boardItem.hovered : -1
+      if (h >= 0 && game.alive[h]) { selected = h; return }
+      if (selected >= 0 && game.alive[selected]) return
+    }
     selected = Model.step(game, selected, dx, dy)
   }
 
@@ -401,7 +407,7 @@ Panel {
         accent: root.accent
         urgent: root.urgent
         onPullRequested: function(id) { root.keyboardUsed = false; root.selected = id; root.pull(id) }
-        onHoverChanged: function(id) { if (id >= 0) root.keyboardUsed = false }
+        onMouseMoved: root.keyboardUsed = false
         Component.onCompleted: root.boardItem = board
         Component.onDestruction: if (root.boardItem === board) root.boardItem = null
 

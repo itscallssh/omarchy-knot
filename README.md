@@ -54,6 +54,19 @@ omarchy plugin update io.github.itscallssh.knot --yes && omarchy restart shell
 
 It updates without showing the changes or asking first, then restarts the shell so the new version loads. Your level and progress are kept.
 
+## Dependencies
+
+None beyond Omarchy 4.5 or newer. Knot is plain QML and JavaScript inside omarchy-shell: no packages, no services, no network.
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.itscallssh.knot
+rm -rf ~/.local/state/omarchy-knot
+```
+
+The second line deletes your saved progress; skip it to keep your level for later.
+
 Your progress (your level, the highest level you've reached, and how many boards you've cleared) is saved in `~/.local/state/omarchy-knot/progress.json`.
 
 ## It fits your desktop

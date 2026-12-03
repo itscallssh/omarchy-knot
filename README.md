@@ -25,14 +25,16 @@ Each level is made from its number, so level 37 is the same board for everyone. 
 
 | Key | What it does |
 | --- | --- |
-| Arrow keys or `h` `j` `k` `l` | Choose an arrow |
+| Arrow keys or `h` `j` `k` `l` | Move the cursor one cell; the arrow under it lights up. Hold a key to glide |
 | `Enter` or `Space` | Pull it |
 | `?` or `f` | Show an arrow that can get out now |
 | `r` | Start the board again |
 | `[` and `]` (or `p` and `n`) | Go back to an earlier level, or forward to one you've reached |
 | `Esc` | Close |
 
-The mouse works too: point at an arrow and click it.
+The cursor is a small dot that glides from cell to cell and skips cells that are already empty. After a pull it stays where it is, or steps to the nearest arrow, so you can keep going without hunting. The hint puts the cursor on the arrow's head.
+
+The mouse works too: point at an arrow and click it. Once you use the keys the mouse highlight goes away until the mouse really moves, and the cursor picks up from the cell under the mouse.
 
 To open Knot from a key binding, call `omarchy-shell io.github.itscallssh.knot toggle`.
 

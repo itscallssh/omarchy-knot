@@ -36,6 +36,9 @@ Panel {
   property var game: null
   property int revision: 0
   property int selected: -1
+  // The keyboard cursor: a cell. The arrow under it is the selected one.
+  property var cursor: null
+  function placeCursor(c) { cursor = c; selected = c && game ? Model.arrowAt(game, c[0], c[1]) : -1 }
   property int hinted: -1
   property bool keyboardUsed: false
   // "loading", "playing", "won" or "lost"
@@ -130,7 +133,7 @@ Panel {
     revision++
     phase = "playing"
     hinted = -1
-    selected = Model.nearest(game, [game.board.w / 2, game.board.h / 2])
+    placeCursor(Model.startCursor(game))
     if (boardItem) boardItem.clearMotions()
     prefetch()
   }
@@ -155,7 +158,10 @@ Panel {
     revision++
     if (r.ok) {
       if (boardItem) boardItem.release(id, r.travel)
-      if (selected === id || !game.alive[selected]) selected = Model.nearest(game, Model.headOf(game.board.arrows[id]))
+      // The cursor stays put if an arrow is still under it, or else steps to
+      // the nearest one, so you can keep pulling without hunting.
+      if (!cursor || Model.arrowAt(game, cursor[0], cursor[1]) < 0) placeCursor(cursor ? Model.nearestCell(game, cursor) : Model.startCursor(game))
+      else placeCursor(cursor)
       if (r.won) win()
     } else {
       if (boardItem) boardItem.bump(id, r.travel, r.blocker)
@@ -197,7 +203,7 @@ Panel {
   function showHint() {
     if (phase !== "playing" || !game) return
     hinted = Model.hint(game, selected)
-    if (hinted >= 0) { selected = hinted; keyboardUsed = true }
+    if (hinted >= 0) { placeCursor(Model.headOf(game.board.arrows[hinted])); keyboardUsed = true }
   }
 
   function move(dx, dy) {
@@ -207,11 +213,11 @@ Panel {
     if (!keyboardUsed) {
       keyboardUsed = true
       // Pick up where the mouse was, so the keys start from what you were looking at.
-      var h = boardItem ? boardItem.hovered : -1
-      if (h >= 0 && game.alive[h]) { selected = h; return }
-      if (selected >= 0 && game.alive[selected]) return
+      var hc = boardItem ? boardItem.hoverCell : null
+      if (hc && Model.arrowAt(game, hc[0], hc[1]) >= 0) { placeCursor(hc); return }
+      if (cursor && Model.arrowAt(game, cursor[0], cursor[1]) >= 0) { placeCursor(cursor); return }
     }
-    selected = Model.step(game, selected, dx, dy)
+    placeCursor(Model.cursorMove(game, cursor && Model.arrowAt(game, cursor[0], cursor[1]) >= 0 ? cursor : (cursor ? Model.nearestCell(game, cursor) : null), dx, dy))
   }
 
   function activate() {
@@ -400,13 +406,14 @@ Panel {
         game: root.game
         revision: root.revision
         selected: root.selected
+        cursorCell: root.cursor
         hinted: root.hinted
         showCursor: root.keyboardUsed && root.phase === "playing"
         interactive: root.phase === "playing"
         foreground: root.fg
         accent: root.accent
         urgent: root.urgent
-        onPullRequested: function(id) { root.keyboardUsed = false; root.selected = id; root.pull(id) }
+        onPullRequested: function(id) { root.keyboardUsed = false; if (board.hoverCell) root.placeCursor(board.hoverCell); root.pull(id) }
         onMouseMoved: root.keyboardUsed = false
         Component.onCompleted: root.boardItem = board
         Component.onDestruction: if (root.boardItem === board) root.boardItem = null

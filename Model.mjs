@@ -744,6 +744,47 @@ function nearest(game, point) {
   return best
 }
 
+// ---------- the keyboard cursor
+//
+// The keys move a cursor one cell at a time, so where it goes is never a
+// surprise: the arrow under it lights up. Cells already emptied are skipped,
+// and if the row runs out, the cursor goes to the nearest arrow that way.
+function cursorMove(game, at, dx, dy) {
+  var w = game.board.w, h = game.board.h
+  if (!at) return startCursor(game)
+  var x = at[0] + dx, y = at[1] + dy
+  while (x >= 0 && y >= 0 && x < w && y < h) {
+    if (arrowAt(game, x, y) >= 0) return [x, y]
+    x += dx; y += dy
+  }
+  // Nothing straight ahead: the nearest live cell in that direction.
+  var best = null, bestCost = 1e9
+  for (var cy = 0; cy < h; cy++) for (var cx = 0; cx < w; cx++) {
+    if (arrowAt(game, cx, cy) < 0) continue
+    var vx = cx - at[0], vy = cy - at[1]
+    var along = vx * dx + vy * dy
+    if (along <= 0) continue
+    var cost = along + Math.abs(vx * dy - vy * dx) * 2
+    if (cost < bestCost) { best = [cx, cy]; bestCost = cost }
+  }
+  return best || at
+}
+
+// The live cell nearest a point, or null on an empty board.
+function nearestCell(game, point) {
+  var w = game.board.w, h = game.board.h, best = null, bestDist = 1e9
+  for (var cy = 0; cy < h; cy++) for (var cx = 0; cx < w; cx++) {
+    if (arrowAt(game, cx, cy) < 0) continue
+    var d = Math.abs(cx - point[0]) + Math.abs(cy - point[1])
+    if (d < bestDist) { best = [cx, cy]; bestDist = d }
+  }
+  return best
+}
+
+function startCursor(game) {
+  return nearestCell(game, [Math.floor(game.board.w / 2), Math.floor(game.board.h / 2)])
+}
+
 // ---------- motion
 //
 // An arrow is drawn as a stretch of its "track": its own cells, then its
@@ -824,5 +865,5 @@ function fallbackLevel(level) {
 }
 
 export {
-  DIRS, fallbackLevel, rng, difficulty, makeMask, lane, dirOf, buildOnce, startBuild, buildStep, finishBuild, levelMaker, hardness, solve, occupancy, pullResult, makeLevel, newGame, gameFrom, pull, arrowAt, hint, step, nearest, headOf, track, pointAt, span, easeOut, easeInOut, escapeSpan, bumpOffset, parseProgress, serialiseProgress
+  DIRS, fallbackLevel, rng, difficulty, makeMask, lane, dirOf, buildOnce, startBuild, buildStep, finishBuild, levelMaker, hardness, solve, occupancy, pullResult, makeLevel, newGame, gameFrom, pull, arrowAt, hint, step, nearest, cursorMove, nearestCell, startCursor, headOf, track, pointAt, span, easeOut, easeInOut, escapeSpan, bumpOffset, parseProgress, serialiseProgress
 }

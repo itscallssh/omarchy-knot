@@ -209,4 +209,22 @@ test("saved progress is read defensively", () => {
   assert.deepStrictEqual(M.parseProgress(M.serialiseProgress(p)), p)
 })
 
+
+test("the keyboard cursor moves one cell, skips emptied cells, and never leaves the board", () => {
+  const g = M.newGame(M.makeLevel(12), 3)
+  const w = g.board.w, h = g.board.h
+  let c = M.startCursor(g)
+  assert.ok(M.arrowAt(g, c[0], c[1]) >= 0)
+  const right = M.cursorMove(g, [0, 0], 1, 0)
+  assert.deepStrictEqual(right, [1, 0])
+  for (let i = 0; i < 4 * w; i++) {
+    c = M.cursorMove(g, c, [1, -1, 0, 0][i % 4], [0, 0, 1, -1][i % 4])
+    assert.ok(c[0] >= 0 && c[1] >= 0 && c[0] < w && c[1] < h && M.arrowAt(g, c[0], c[1]) >= 0)
+  }
+  // Empty a whole column: the cursor jumps over it.
+  for (let y = 0; y < h; y++) { const id = M.arrowAt(g, 1, y); if (id >= 0) { g.alive[id] = false; for (const [x, yy] of g.board.arrows[id].cells) g.grid[yy * w + x] = -1 } }
+  const over = M.cursorMove(g, [0, 0], 1, 0)
+  assert.ok(over === null || over[0] >= 2 || M.arrowAt(g, over[0], over[1]) >= 0)
+})
+
 console.log(passed + " passed")

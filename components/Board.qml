@@ -16,6 +16,8 @@ Item {
   property int revision: 0
   property int selected: -1
   property int hovered: -1
+  property var hoverCell: null
+  property var cursorCell: null
   property int hinted: -1
   property bool showCursor: false
   property bool interactive: true
@@ -234,6 +236,20 @@ Item {
     }
   }
 
+  // Where the keyboard cursor sits: a small dot on the arrow's own line,
+  // gliding from cell to cell.
+  Rectangle {
+    id: cursorDot
+    readonly property real size: Math.max(4, Math.round(root.cell * 0.34))
+    visible: root.showCursor && root.cursorCell !== null && root.selected >= 0
+    width: size; height: size; radius: size / 2
+    color: root.foreground
+    x: root.cursorCell ? root.originX + (root.cursorCell[0] + 0.5) * root.cell - size / 2 : 0
+    y: root.cursorCell ? root.originY + (root.cursorCell[1] + 0.5) * root.cell - size / 2 : 0
+    Behavior on x { enabled: cursorDot.visible; NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
+    Behavior on y { enabled: cursorDot.visible; NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
+  }
+
   MouseArea {
     anchors.fill: parent
     hoverEnabled: true
@@ -253,9 +269,10 @@ Item {
         root.mouseMoved()
       }
       var id = idAt(mouse.x, mouse.y)
+      root.hoverCell = [Math.floor((mouse.x - root.originX) / root.cell), Math.floor((mouse.y - root.originY) / root.cell)]
       if (id !== root.hovered) { root.hovered = id; root.hoverChanged(id) }
     }
-    onExited: { root.hovered = -1; root.hoverChanged(-1) }
+    onExited: { root.hovered = -1; root.hoverCell = null; root.hoverChanged(-1) }
     onClicked: function(mouse) {
       root.mouseMoved()
       var id = idAt(mouse.x, mouse.y)

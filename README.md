@@ -38,7 +38,7 @@ To open Knot from a key binding, call `omarchy-shell io.github.itscallssh.knot t
 ## Install
 
 ```bash
-omarchy plugin add github.com/itscallssh/omarchy-knot --enable
+omarchy plugin add https://github.com/itscallssh/omarchy-knot.git --enable
 ```
 
 Then put it on the bar from the bar settings, or with `omarchy bar put io.github.itscallssh.knot --section right`.

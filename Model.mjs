@@ -52,21 +52,34 @@ var SHAPES = {
 // How a level number turns into a board. Everything grows slowly and keeps
 // growing: the grid, how long and how winding the arrows are, how full the
 // board is, and how deeply the arrows hold each other in.
+var MAX_SIZE = 28
+
 function difficulty(level) {
   var n = clampInt(level, 1, 100000)
   var boss = n >= 10 && n % 10 === 0
   // The first two levels teach the rule on a small board; then it climbs.
-  var size = n <= 2 ? 4 : Math.min(24, 5 + Math.floor((n - 1) / 3) + (boss ? 1 : 0))
   var shape = "square"
   if (n >= 9) {
     var cycle = ["square", "round", "diamond", "square", "octagon", "heart", "square", "cross"]
     var bosses = ["round", "heart", "octagon", "diamond"]
     shape = boss ? bosses[(n / 10) % bosses.length] : cycle[Math.floor(n / 3) % cycle.length]
   }
-  var maxLen = n <= 2 ? 2 : Math.min(16, 3 + Math.floor((n - 1) / 3))
+  // Every level has clearly more arrows than the one before: the count the
+  // level aims for climbs by about four a level, and the grid is sized to fit
+  // that many, so the board grows nearly every level.
+  var arrows = n <= 2 ? 5 + n : Math.round((boss ? 1.15 : 1) * (6 + 4 * (n - 2) + n * n / 60))
+  var maxLen = n <= 2 ? 2 : Math.min(6, 3 + Math.floor(n / 12))
+  var avgLen = n <= 2 ? 2.4 : 2.7 + Math.min(1.3, n / 30)
+  var AREA = { square: 1, round: 0.83, diamond: 0.79, octagon: 0.9, heart: 0.63, cross: 0.65 }
+  // Once the grid is as big as it gets, a shape that wastes corners would
+  // mean fewer arrows than the level before, so the board stays square.
+  if (Math.sqrt(arrows * avgLen / AREA[shape]) > MAX_SIZE) shape = "square"
+  var area = AREA[shape]
+  var size = n <= 2 ? 4 : Math.min(MAX_SIZE, Math.max(5, Math.round(Math.sqrt(arrows * avgLen / area))))
   return {
     level: n,
     size: size,
+    arrows: arrows,
     shape: shape,
     boss: boss,
     minLen: n < 4 ? 2 : (n < 20 ? 2 : 3),
@@ -548,6 +561,9 @@ function levelMaker(level) {
       var miss = hard >= p.target ? hard - p.target : (p.target - hard) * 2
       // A hole is worse than any miss.
       miss += (board.cells - board.filled) * 1000
+      // Too few arrows is a miss too: each level must have clearly more.
+      var short = p.arrows * 0.95 - board.arrows.length
+      if (short > 0) miss += short * 60
       if (!mk.best || miss < mk.bestMiss) { mk.best = board; mk.bestSolve = s; mk.bestHard = hard; mk.bestMiss = miss }
     }
     return false

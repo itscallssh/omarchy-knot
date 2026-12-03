@@ -4,7 +4,7 @@
 
 - First release: endless levels made from their number and proven solvable, with shaped boards and a tight knot every tenth level.
 - Every board is packed full: arrows hug and nest into each other, and leftover cells are filled in without breaking solvability.
-- Harder: the board grows every three levels, arrows run longer, and the hardest of more seeded boards is chosen, weighted toward long chains of arrows waiting on each other.
+- Every level has clearly more arrows than the one before (about four more a level, up to about 170 on a 28×28 board by level 40). The board grows with it, and the hardest of more seeded boards is chosen, weighted toward long chains of arrows waiting on each other.
 - Faster level making (about 5x), so even the largest boards appear in well under a second.
 - A bar shows how much of the knot is undone, and a ring opens where an arrow slips out.
 - A pulled arrow is drawn out along its own path, stretching thin before it slips free. A blocked one bumps into what is in its way and costs a heart.

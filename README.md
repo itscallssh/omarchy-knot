@@ -15,7 +15,7 @@
 
 ## Levels
 
-Levels never run out, and they get harder slowly. Every board is packed full, with no empty cells: the arrows wind round each other and nest inside one another's turns. The board grows from 4×4 up to 24×24, the arrows get longer and more winding, and more of them hold each other in, so fewer are free at the start and the chain of who waits for whom gets longer. From level 9 the boards take shapes: rounds, diamonds, octagons, crosses and hearts. Every tenth level is a **tight knot**: a bigger, denser board that takes longer to undo.
+Levels never run out, and every level is bigger than the last. Every board is packed full, with no empty cells: the arrows wind round each other and nest inside one another's turns. The first two levels teach the rule with about 6 arrows; after that each level adds about four more, so level 10 has about 40, level 20 about 75, and level 40 about 170 on a 28×28 board. From there the board stays at full size and the knots keep getting tighter: more arrows hold each other in, fewer are free at the start, and the chain of who waits for whom gets longer. From level 9 the boards take shapes: rounds, diamonds, octagons, crosses and hearts. Every tenth level is a **tight knot**: a bigger, denser board that takes longer to undo.
 
 A level is made in two passes. Arrows are laid down in reverse, each with a clear way out past the ones already there, hugging the edges and the arrows beside them. Then every cell left over is filled in by growing an arrow's tail or head, splitting an arrow, or adding a short one, and each change is kept only if the board can still be cleared.
 

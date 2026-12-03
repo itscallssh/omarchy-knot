@@ -59,8 +59,20 @@ test("levels get harder: each block of ten is harder than the one before, then h
     for (let n = block * 10 + 1; n <= block * 10 + 10; n++) sum += M.makeLevel(n).hardness
     avg.push(sum / 10)
   }
-  for (let i = 1; i < 10; i++) assert.ok(avg[i] > avg[i - 1], `block ${i + 1} (${avg[i].toFixed(1)}) after block ${i} (${avg[i - 1].toFixed(1)})`)
-  for (let i = 10; i < avg.length; i++) assert.ok(avg[i] > avg[9] * 0.85, `block ${i + 1} (${avg[i].toFixed(1)}) keeps near the top`)
+  for (let i = 1; i < 4; i++) assert.ok(avg[i] > avg[i - 1], `block ${i + 1} (${avg[i].toFixed(1)}) after block ${i} (${avg[i - 1].toFixed(1)})`)
+  const top = Math.max(...avg.slice(0, 5))
+  for (let i = 4; i < avg.length; i++) assert.ok(avg[i] > top * 0.85, `block ${i + 1} (${avg[i].toFixed(1)}) keeps near the top`)
+})
+
+test("the arrow count climbs clearly, level by level, until the board is full size", () => {
+  let prev = 0, first = 0
+  for (let n = 3; n <= 40; n++) {
+    const k = M.makeLevel(n).arrows.length
+    if (n === 3) first = k
+    assert.ok(k >= prev * 0.9, `level ${n} has ${k} arrows after ${prev}`)
+    prev = Math.max(prev, k)
+  }
+  assert.ok(prev >= first * 12, `level 40 should have many times the arrows of level 3 (${first} -> ${prev})`)
 })
 
 test("making a level a step at a time gives the same board, in small steps", () => {

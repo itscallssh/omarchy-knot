@@ -1,0 +1,22 @@
+{
+  "tooltip": "Knot · level %1",
+  "level": "Level %1",
+  "boss": "Tight knot",
+  "tying": "Tying the knot…",
+  "left": {
+    "one": "%1 of %2 arrows left",
+    "other": "%1 of %2 arrows left"
+  },
+  "won.title": "Level %1 untied",
+  "won.perfect": "Not a heart lost",
+  "won.hearts": {
+    "one": "%1 heart left",
+    "other": "%1 hearts left"
+  },
+  "won.action": "Enter · next level",
+  "lost.title": "Out of hearts",
+  "lost.detail": "Every arrow can get out. Look for the clear ones.",
+  "lost.action": "Enter · try again",
+  "keys": "arrows · hjkl choose   Enter pull   ? hint   r restart   [ ] levels",
+  "intro": "Pull an arrow whose way out is clear"
+}

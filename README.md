@@ -1,2 +1,63 @@
-# omarchy-knot
-Knot: an arrow puzzle in your Omarchy bar. Endless, fully packed levels that slowly get harder, every one proven solvable.
+# Knot
+
+**An arrow puzzle in your Omarchy bar.** Every arrow wants out, but an arrow can only leave when nothing stands between its head and the edge of the board. Pull them in the right order and the knot comes undone.
+
+![Knot's panel](preview.png)
+
+## How to play
+
+- Pull an arrow and it slides out along its own path, head first, like a cord drawn out of a knot.
+- It only gets out if every cell in front of its head is empty. If something is in the way, it bumps into it, both of them flash, and you lose a heart.
+- You have three hearts per board. Clear every arrow to untie the level.
+- Point at an arrow (or choose it with the keys) and a faint dotted line shows the way it would go. It shows the way, not what's in it.
+- Removing an arrow only ever frees space, so you can never get stuck. Every board can be cleared, and Knot proves it before showing you one.
+
+## Levels
+
+Levels never run out, and they get harder slowly. Every board is packed full, with no empty cells: the arrows wind round each other and nest inside one another's turns. The board grows from 4×4 up to 24×24, the arrows get longer and more winding, and more of them hold each other in, so fewer are free at the start and the chain of who waits for whom gets longer. From level 9 the boards take shapes: rounds, diamonds, octagons, crosses and hearts. Every tenth level is a **tight knot**: a bigger, denser board that takes longer to undo.
+
+A level is made in two passes. Arrows are laid down in reverse, each with a clear way out past the ones already there, hugging the edges and the arrows beside them. Then every cell left over is filled in by growing an arrow's tail or head, splitting an arrow, or adding a short one, and each change is kept only if the board can still be cleared.
+
+Each level is made from its number, so level 37 is the same board for everyone. Boards are made in small slices between frames, one level ahead, so the next one is ready when you are and the shell never stutters.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys or `h` `j` `k` `l` | Choose an arrow |
+| `Enter` or `Space` | Pull it |
+| `?` or `f` | Show an arrow that can get out now |
+| `r` | Start the board again |
+| `[` and `]` (or `p` and `n`) | Go back to an earlier level, or forward to one you've reached |
+| `Esc` | Close |
+
+The mouse works too: point at an arrow and click it.
+
+To open Knot from a key binding, call `omarchy-shell io.github.itscallssh.knot toggle`.
+
+## Install
+
+```bash
+omarchy plugin add github.com/itscallssh/omarchy-knot --enable
+```
+
+Then put it on the bar from the bar settings, or with `omarchy bar put io.github.itscallssh.knot --section right`.
+
+Your progress (your level, the highest level you've reached, and how many boards you've cleared) is saved in `~/.local/state/omarchy-knot/progress.json`.
+
+## It fits your desktop
+
+Knot draws in your theme's colours and follows it when you switch. It follows Omarchy's language setting (English and Persian so far), and it respects the setting that turns animations off.
+
+## Development
+
+```bash
+tests/run.sh                         # the rules and the level maker, under node
+OMARCHY_PATH=~/.local/share/omarchy tools/look.sh out.png [theme] [language]
+```
+
+`tools/look.sh` renders the panel in a headless compositor and plays a scripted plan against it (`LOOK_PLAN="level:40 open pull blocked win"`). `Model.mjs` holds the rules, the level maker and the motion curves. It's plain JavaScript, shared by the panel, the worker that makes levels, and the tests.
+
+## License
+
+MIT

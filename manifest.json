@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.itscallssh.knot",
+  "name": "Knot",
+  "version": "1.0.0",
+  "author": "Saman Shirdel",
+  "license": "MIT",
+  "description": "An arrow puzzle in your bar: pull each arrow out along its path, but only when nothing stands in its way. Endless levels that slowly get harder, every one proven solvable.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Knot",
+    "description": "An arrow puzzle with endless levels",
+    "category": "Games",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

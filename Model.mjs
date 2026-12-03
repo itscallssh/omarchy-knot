@@ -52,7 +52,7 @@ var SHAPES = {
 // How a level number turns into a board. Everything grows slowly and keeps
 // growing: the grid, how long and how winding the arrows are, how full the
 // board is, and how deeply the arrows hold each other in.
-var MAX_SIZE = 28
+var MAX_SIZE = 32
 
 function difficulty(level) {
   var n = clampInt(level, 1, 100000)
@@ -67,15 +67,27 @@ function difficulty(level) {
   // Every level has clearly more arrows than the one before: the count the
   // level aims for climbs by about four a level, and the grid is sized to fit
   // that many, so the board grows nearly every level.
-  var arrows = n <= 2 ? 5 + n : Math.round((boss ? 1.15 : 1) * (6 + 4 * (n - 2) + n * n / 60))
+  var climb = function(k) { return 6 + 4 * (k - 2) + k * k / 60 }
+  // Past level 40 the climb slows to a couple of arrows a level, so the
+  // boards keep growing without the cells getting too small to read.
+  var arrows = n <= 2 ? 5 + n : Math.round((boss ? 1.15 : 1) * (n <= 40 ? climb(n) : climb(40) + 1.6 * (n - 40)))
   var maxLen = n <= 2 ? 2 : Math.min(6, 3 + Math.floor(n / 12))
   var avgLen = n <= 2 ? 2.4 : 2.7 + Math.min(1.3, n / 30)
   var AREA = { square: 1, round: 0.83, diamond: 0.79, octagon: 0.9, heart: 0.63, cross: 0.65 }
   // Once the grid is as big as it gets, a shape that wastes corners would
   // mean fewer arrows than the level before, so the board stays square.
+  if (n > 40) shape = n % 2 ? "square" : "octagon"
   if (Math.sqrt(arrows * avgLen / AREA[shape]) > MAX_SIZE) shape = "square"
   var area = AREA[shape]
   var size = n <= 2 ? 4 : Math.min(MAX_SIZE, Math.max(5, Math.round(Math.sqrt(arrows * avgLen / area))))
+  // The hardness this level aims for. It climbs every level, and keeps
+  // climbing once the grid is full size, through longer chains of arrows
+  // waiting on each other and fewer free at the start. Every fifth level from
+  // 15 is a breather, a little easier than its neighbours, so the climb has
+  // a rhythm instead of a wall.
+  var target = n <= 40 ? 13 * n : Math.min(1200, 520 + 7 * (n - 40))
+  if (boss) target *= 1.15
+  else if (n >= 15 && n % 10 === 5) target *= 0.8
   return {
     level: n,
     size: size,
@@ -89,12 +101,12 @@ function difficulty(level) {
     // The board is placed this full, and then every cell left over is
     // filled in, so the finished board has no holes.
     fill: 0.97,
-    greed: Math.min(1, (boss ? 0.5 : 0.25) + n / 25),
+    greed: n <= 40 ? Math.min(1, (boss ? 0.5 : 0.25) + n / 25) : Math.min(2.2, 1 + (n - 40) / 50),
     depth: Math.min(size + 4, 2 + Math.floor(n / 4)),
-    tries: Math.min(14, (boss ? 10 : 6) + Math.floor(n / 20)),
-    // The hardness this level aims for: a steady climb that keeps on past
-    // the point where the grid stops growing.
-    target: (boss ? 1.2 : 1) * Math.min(24 + 4 * n, 420)
+    tries: Math.min(n > 40 ? 18 : 14, (boss ? 10 : 6) + Math.floor(n / 20)),
+    target: target,
+    // How many arrows may be turned round to tighten the chosen board.
+    polish: n < 6 ? 0 : Math.min(2000, n * 15)
   }
 }
 
@@ -547,7 +559,10 @@ function levelMaker(level) {
     if (!mk.st) {
       // A board with a hole is never the answer while more seeds can try.
       var holed = !mk.best || mk.best.filled < mk.best.cells
-      if (mk.t >= p.tries && (!holed || mk.t >= p.tries + 12)) { finishLevel(mk); return true }
+      if (mk.t >= p.tries && (!holed || mk.t >= p.tries + 12)) {
+        if (mk.best && polishStep(mk)) return false
+        finishLevel(mk); return true
+      }
       mk.st = startBuild(p, (p.level * 7919 + mk.t * 104729) >>> 0)
     }
     if (!buildStep(mk.st)) return false
@@ -569,6 +584,31 @@ function levelMaker(level) {
     return false
   }
   return mk
+}
+
+// Tightening. The chosen board is packed full, so its cells never change;
+// what can change is which end of an arrow is its head. Turning an arrow
+// round keeps the board full, and the turn is kept only when the board can
+// still be cleared and is harder for it, up to the level's target. This is
+// how levels keep getting harder once the grid is as big as it gets. A few
+// turns per step, so the panel never stalls.
+function polishStep(mk) {
+  var p = mk.p
+  if (mk.polished === undefined) { mk.polished = 0; mk.prand = rng((p.level * 2654435761) >>> 0) }
+  if (mk.polished >= p.polish || mk.bestHard >= p.target) return false
+  var b = mk.best, n = b.arrows.length
+  for (var k = 0; k < 3 && mk.polished < p.polish; k++, mk.polished++) {
+    var a = b.arrows[Math.floor(mk.prand() * n)]
+    if (a.cells.length < 2) continue
+    a.cells.reverse(); var old = a.dir; a.dir = dirOf(a.cells)
+    var self = false, l = lane(a, b.w, b.h)
+    for (var q = 0; q < l.length && !self; q++)
+      for (var c = 0; c < a.cells.length; c++) if (a.cells[c][0] === l[q][0] && a.cells[c][1] === l[q][1]) { self = true; break }
+    var s = self ? null : solve(b), hard = s && s.solvable ? hardness(b, s) : -1
+    if (hard >= mk.bestHard && hard <= p.target * 1.1) { mk.bestHard = hard; mk.bestSolve = s }
+    else { a.cells.reverse(); a.dir = old }
+  }
+  return true
 }
 
 function finishLevel(mk) {

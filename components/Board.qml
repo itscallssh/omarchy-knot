@@ -204,7 +204,7 @@ Item {
         var alpha = 0.92
         var width = 0.18
         if (i === root.hinted) { color = root.accent; alpha = 0.55 + 0.45 * pulse }
-        if (i === root.hovered || (root.showCursor && i === root.selected)) { color = root.accent; alpha = 1; width = 0.2 }
+        if (i === root.hovered || (root.showCursor && i === root.selected)) { color = root.accent; alpha = 1 } // only the arrow itself lights up, same size, nothing around it
         if (flash[i] > 0) color = mix(color, root.urgent, Math.min(1, flash[i] * 1.4))
 
         if (esc) {
@@ -234,8 +234,6 @@ Item {
         var bm = byId["bump" + i]
         var off = bm ? Model.bumpOffset(bm.travel, progressOf(bm, t)) : 0
         var shown = Model.span(pts, off, len - 1 + off)
-        if ((root.showCursor && i === root.selected) || i === root.hovered)
-          stroke(ctx, shown, root.accent, 0.16, width * 2.6, false) // a soft halo
         stroke(ctx, shown, color, alpha, width, true)
       }
 

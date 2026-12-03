@@ -1,5 +1,7 @@
 # Knot
 
+![Knot](banner.png)
+
 **An arrow puzzle in your Omarchy bar.** Every arrow wants out, but an arrow can only leave when nothing stands between its head and the edge of the board. Pull them in the right order and the knot comes undone.
 
 ![Knot's panel](preview.png)

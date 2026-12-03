@@ -55,14 +55,15 @@ var SHAPES = {
 function difficulty(level) {
   var n = clampInt(level, 1, 100000)
   var boss = n >= 10 && n % 10 === 0
-  var size = Math.min(24, 4 + Math.floor((n - 1) / 4) + (boss ? 1 : 0))
+  // The first two levels teach the rule on a small board; then it climbs.
+  var size = n <= 2 ? 4 : Math.min(24, 5 + Math.floor((n - 1) / 3) + (boss ? 1 : 0))
   var shape = "square"
   if (n >= 9) {
     var cycle = ["square", "round", "diamond", "square", "octagon", "heart", "square", "cross"]
     var bosses = ["round", "heart", "octagon", "diamond"]
     shape = boss ? bosses[(n / 10) % bosses.length] : cycle[Math.floor(n / 3) % cycle.length]
   }
-  var maxLen = Math.min(12, 2 + Math.floor((n - 1) / 4))
+  var maxLen = n <= 2 ? 2 : Math.min(16, 3 + Math.floor((n - 1) / 3))
   return {
     level: n,
     size: size,
@@ -75,12 +76,12 @@ function difficulty(level) {
     // The board is placed this full, and then every cell left over is
     // filled in, so the finished board has no holes.
     fill: 0.97,
-    greed: Math.min(1, (boss ? 0.35 : 0) + n / 45),
+    greed: Math.min(1, (boss ? 0.5 : 0.25) + n / 25),
     depth: Math.min(size + 4, 2 + Math.floor(n / 4)),
-    tries: Math.min(12, (boss ? 8 : 5) + Math.floor(n / 25)),
+    tries: Math.min(14, (boss ? 10 : 6) + Math.floor(n / 20)),
     // The hardness this level aims for: a steady climb that keeps on past
     // the point where the grid stops growing.
-    target: (boss ? 1.2 : 1) * Math.min(14 + 2.4 * n, 250)
+    target: (boss ? 1.2 : 1) * Math.min(24 + 4 * n, 420)
   }
 }
 
@@ -117,19 +118,25 @@ function dirOf(cells) {
 }
 
 // One attempt at a candidate arrow with its head on (hx, hy).
+var scratch = { lane: new Int32Array(0), used: new Int32Array(0), stamp: 0 }
+
 function growArrow(grid, mask, w, h, hx, hy, dir, len, turn, random, hug) {
   var d = DIRS[dir]
-  // Its own lane must be empty, now and for its body.
-  var inLane = {}
+  // Its own lane must be empty, now and for its body. Lane and body cells
+  // are marked with this call's stamp in shared scratch arrays, so trying a
+  // shape allocates next to nothing.
   var x = hx + d[0], y = hy + d[1]
   while (x >= 0 && y >= 0 && x < w && y < h) {
     if (grid[y * w + x] >= 0) return null
-    inLane[y * w + x] = true
     x += d[0]; y += d[1]
   }
+  if (scratch.lane.length < w * h) { scratch.lane = new Int32Array(w * h); scratch.used = new Int32Array(w * h); scratch.stamp = 0 }
+  var stamp = ++scratch.stamp
+  var laneMark = scratch.lane, usedMark = scratch.used
+  x = hx + d[0]; y = hy + d[1]
+  while (x >= 0 && y >= 0 && x < w && y < h) { laneMark[y * w + x] = stamp; x += d[0]; y += d[1] }
   var body = [[hx, hy]]
-  var used = {}
-  used[hy * w + hx] = true
+  usedMark[hy * w + hx] = stamp
   // The first step back from the head is straight behind it, which is what
   // makes the head point the way it does.
   var back = (dir + 2) % 4
@@ -145,6 +152,8 @@ function growArrow(grid, mask, w, h, hx, hy, dir, len, turn, random, hug) {
     // there (the edge, other arrows, its own coils), so arrows nest into each
     // other and wind round themselves instead of leaving gaps.
     if (body.length > 1 && hug > 0 && random() < hug) {
+      // Leaning on the edge and on other arrows is good; folding back
+      // against its own body is not, or an arrow balls up into a block.
       var closed = function(o) {
         var nx = cx + DIRS[o][0], ny = cy + DIRS[o][1], n = 0
         for (var q = 0; q < 4; q++) {
@@ -152,7 +161,8 @@ function growArrow(grid, mask, w, h, hx, hy, dir, len, turn, random, hug) {
           if (ax === cx && ay === cy) continue
           if (ax < 0 || ay < 0 || ax >= w || ay >= h) { n++; continue }
           var ak = ay * w + ax
-          if (!mask[ak] || grid[ak] >= 0 || used[ak]) n++
+          if (usedMark[ak] === stamp) n -= 1.5
+          else if (!mask[ak] || grid[ak] >= 0) n++
         }
         return n
       }
@@ -166,8 +176,8 @@ function growArrow(grid, mask, w, h, hx, hy, dir, len, turn, random, hug) {
       var nx = cx + o[0], ny = cy + o[1]
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
       var k = ny * w + nx
-      if (!mask[k] || grid[k] >= 0 || used[k] || inLane[k]) continue
-      body.push([nx, ny]); used[k] = true
+      if (!mask[k] || grid[k] >= 0 || usedMark[k] === stamp || laneMark[k] === stamp) continue
+      body.push([nx, ny]); usedMark[k] = stamp
       cx = nx; cy = ny; heading = options[i]
       moved = true
       break
@@ -292,6 +302,7 @@ function fillStep(st) {
     var arrow = st.arrows[id]
     var tail = arrow.cells[0]
     if (tail[0] !== nx || tail[1] !== ny) continue
+    if (st.pass <= 2 && arrow.cells.length >= st.p.maxLen + 2) continue // long enough, unless nothing else fits
     if (inLane(arrow, cx, cy, w, h)) continue
     arrow.cells.unshift([cx, cy])
     st.grid[k] = id
@@ -380,6 +391,32 @@ function fillStep(st) {
     for (var g2 = 0; g2 < back.length; g2++) st.grid[back[g2][1] * w + back[g2][0]] = sid
     st.grid[k] = -1
   }
+  // Or cut it the other way: its back part runs on into this cell and
+  // becomes an arrow that points out of it, and its front keeps the head.
+  for (var e2 = 0; e2 < 4; e2++) {
+    var tx = cx + DIRS[order[e2]][0], ty = cy + DIRS[order[e2]][1]
+    if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue
+    var tid = st.grid[ty * w + tx]
+    if (tid < 0) continue
+    var cut2 = st.arrows[tid], at2 = -1
+    for (var u2 = 0; u2 < cut2.cells.length; u2++) if (cut2.cells[u2][0] === tx && cut2.cells[u2][1] === ty) { at2 = u2; break }
+    if (at2 < 0 || at2 > cut2.cells.length - 3) continue
+    var nb2 = cut2.cells.slice(0, at2 + 1).concat([[cx, cy]])
+    var na2 = { id: st.arrows.length, cells: nb2, dir: dirOf(nb2) }
+    var hit2 = false, l2 = lane(na2, w, h)
+    for (var z2 = 0; z2 < l2.length && !hit2; z2++)
+      for (var y3 = 0; y3 < nb2.length; y3++) if (l2[z2][0] === nb2[y3][0] && l2[z2][1] === nb2[y3][1]) { hit2 = true; break }
+    if (hit2) continue
+    var old2 = cut2.cells
+    cut2.cells = old2.slice(at2 + 1)
+    st.arrows.push(na2)
+    for (var g3 = 0; g3 < nb2.length; g3++) st.grid[nb2[g3][1] * w + nb2[g3][0]] = na2.id
+    if (solve(board).solvable) { takeCell(st, k); st.filled++; return false }
+    st.arrows.pop()
+    cut2.cells = old2
+    for (var g4 = 0; g4 < nb2.length - 1; g4++) st.grid[nb2[g4][1] * w + nb2[g4][0]] = tid
+    st.grid[k] = -1
+  }
   return false
 }
 
@@ -408,32 +445,47 @@ function buildOnce(p, seed) {
 
 // Pulls free arrows round by round. Returns whether the board empties, how
 // many rounds it takes (the depth of the knot), and each arrow's round.
+// Each arrow waits on whatever lies in its way out; peeling the ones that
+// wait on nothing, round by round, is the same as pulling every free arrow
+// each round, and it walks each way out only once. (This runs thousands of
+// times while a level is made, so it keeps to flat arrays.)
 function solve(board) {
-  var w = board.w, h = board.h
-  var grid = occupancy(board)
-  var left = board.arrows.length
-  var gone = {}
-  var round = {}
-  var depth = 0
-  var firstFree = 0
-  while (left > 0) {
-    var now = []
-    for (var i = 0; i < board.arrows.length; i++) {
-      var a = board.arrows[i]
-      if (gone[a.id]) continue
-      if (blockerOf(a, grid, w, h) < 0) now.push(a)
-    }
-    if (now.length === 0) return { solvable: false, depth: depth, rounds: round, firstFree: firstFree }
-    if (depth === 0) firstFree = now.length
-    depth++
-    for (var j = 0; j < now.length; j++) {
-      var b = now[j]
-      gone[b.id] = true
-      round[b.id] = depth
-      for (var k = 0; k < b.cells.length; k++) grid[b.cells[k][1] * w + b.cells[k][0]] = -1
-      left--
+  var w = board.w, h = board.h, arrows = board.arrows, n = arrows.length
+  var grid = new Int32Array(w * h).fill(-1)
+  for (var i = 0; i < n; i++) {
+    var c = arrows[i].cells
+    for (var k = 0; k < c.length; k++) grid[c[k][1] * w + c[k][0]] = i
+  }
+  var waits = new Int32Array(n)
+  var seen = new Int32Array(n).fill(-1)
+  var by = []
+  for (var b = 0; b < n; b++) by.push([])
+  for (var a = 0; a < n; a++) {
+    var ar = arrows[a], hd = ar.cells[ar.cells.length - 1], d = DIRS[ar.dir]
+    var x = hd[0] + d[0], y = hd[1] + d[1]
+    while (x >= 0 && y >= 0 && x < w && y < h) {
+      var o = grid[y * w + x]
+      if (o >= 0 && o !== a && seen[o] !== a) { seen[o] = a; waits[a]++; by[o].push(a) }
+      x += d[0]; y += d[1]
     }
   }
+  var round = {}
+  var now = []
+  for (var f = 0; f < n; f++) if (waits[f] === 0) now.push(f)
+  var firstFree = now.length, depth = 0, left = n
+  while (now.length > 0) {
+    depth++
+    var next = []
+    for (var q = 0; q < now.length; q++) {
+      var id = now[q]
+      round[arrows[id].id] = depth
+      left--
+      var list = by[id]
+      for (var r = 0; r < list.length; r++) if (--waits[list[r]] === 0) next.push(list[r])
+    }
+    now = next
+  }
+  if (left > 0) return { solvable: false, depth: depth, rounds: round, firstFree: firstFree }
   return { solvable: true, depth: depth, rounds: round, firstFree: firstFree }
 }
 
@@ -466,7 +518,9 @@ function pullResult(arrow, grid, w, h) {
 // and a deep chain of arrows waiting on each other.
 function hardness(board, s) {
   var n = board.arrows.length
-  return s.depth * 3 + n + (n - s.firstFree) * 1.5
+  // The depth counts most: a long chain of arrows waiting on each other
+  // means few choices at every step, which is what makes you search.
+  return s.depth * 5 + n + (n - s.firstFree) * 1.5
 }
 
 // The level for a number: the hardest of a few seeded boards, checked. A
@@ -705,6 +759,14 @@ function serialiseProgress(p) {
   return JSON.stringify({ level: p.level, unlocked: p.unlocked, cleared: p.cleared, perfect: p.perfect }) + "\n"
 }
 
+function fallbackLevel(level) {
+  var p = difficulty(level)
+  var b = fallback(p)
+  var s = solve(b)
+  b.level = p.level; b.shape = "square"; b.boss = false; b.depth = s.depth; b.firstFree = s.firstFree; b.hardness = hardness(b, s)
+  return b
+}
+
 export {
-  DIRS, rng, difficulty, makeMask, lane, dirOf, buildOnce, startBuild, buildStep, finishBuild, levelMaker, hardness, solve, occupancy, pullResult, makeLevel, newGame, gameFrom, pull, arrowAt, hint, step, nearest, headOf, track, pointAt, span, easeOut, easeInOut, escapeSpan, bumpOffset, parseProgress, serialiseProgress
+  DIRS, fallbackLevel, rng, difficulty, makeMask, lane, dirOf, buildOnce, startBuild, buildStep, finishBuild, levelMaker, hardness, solve, occupancy, pullResult, makeLevel, newGame, gameFrom, pull, arrowAt, hint, step, nearest, headOf, track, pointAt, span, easeOut, easeInOut, escapeSpan, bumpOffset, parseProgress, serialiseProgress
 }

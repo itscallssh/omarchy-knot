@@ -9,7 +9,6 @@
 - Pull an arrow and it slides out along its own path, head first, like a cord drawn out of a knot.
 - It only gets out if every cell in front of its head is empty. If something is in the way, it bumps into it, both of them flash, and you lose a heart.
 - You have three hearts per board. Clear every arrow to untie the level.
-- Point at an arrow (or choose it with the keys) and a faint dotted line shows the way it would go. It shows the way, not what's in it.
 - Removing an arrow only ever frees space, so you can never get stuck. Every board can be cleared, and Knot proves it before showing you one.
 
 ## Levels

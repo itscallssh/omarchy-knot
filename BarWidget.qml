@@ -74,10 +74,19 @@ Panel {
     repeat: true
     running: root.job !== null
     onTriggered: {
-      // A lighter slice while arrows are moving, so motion stays smooth.
-      var until = Date.now() + (root.boardItem && root.boardItem.moving ? 3 : 5)
+      // A lighter slice while arrows are moving, so motion stays smooth, and
+      // a bigger one while the player is waiting on this very board.
+      var waiting = root.phase === "loading" && root.jobLevel === root.level
+      var until = Date.now() + (root.boardItem && root.boardItem.moving ? 3 : (waiting ? 11 : 5))
       var mk = root.job, done = false
-      do done = mk.step(); while (!done && Date.now() < until)
+      try {
+        do done = mk.step(); while (!done && Date.now() < until)
+      } catch (e) {
+        // Never leave the player waiting on a board that can't be made.
+        console.warn("knot: level " + root.jobLevel + " failed to build: " + e)
+        mk.board = Model.fallbackLevel(root.jobLevel)
+        done = true
+      }
       if (!done) return
       var n = root.jobLevel
       root.job = null

@@ -173,27 +173,6 @@ Item {
         }
       var pulse = 0.5 + 0.5 * Math.sin(t / 160)
 
-      // The way out of the arrow under the pointer or the cursor: a faint
-      // dotted line from its head to the edge, so you can read where it would
-      // go on a crowded board. It shows the way, not what is in it.
-      var guide = root.hovered >= 0 ? root.hovered : (root.showCursor ? root.selected : -1)
-      if (guide >= 0 && g.alive[guide] && !byId["bump" + guide]) {
-        var ga = b.arrows[guide]
-        var gl = Model.lane(ga, b.w, b.h)
-        ctx.fillStyle = rgba(root.accent, 0.38)
-        var gr = Math.max(1.2, root.cell * 0.05)
-        for (var gi = 0; gi < gl.length; gi++) {
-          var gp = px(gl[gi])
-          for (var gs = 0; gs < 2; gs++) {
-            var off2 = gs * 0.5 - 0.25
-            var d2 = Model.DIRS[ga.dir]
-            ctx.beginPath()
-            ctx.arc(gp[0] + d2[0] * off2 * root.cell, gp[1] + d2[1] * off2 * root.cell, gr, 0, Math.PI * 2)
-            ctx.fill()
-          }
-        }
-      }
-
       for (var i = 0; i < b.arrows.length; i++) {
         var a = b.arrows[i]
         var esc = byId["escape" + i]

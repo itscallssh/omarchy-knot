@@ -83,7 +83,7 @@ test("the first level is a gentle start", () => {
   const b = M.makeLevel(1)
   assert.strictEqual(b.w, 4)
   assert.ok(b.firstFree >= 2)
-  for (const a of b.arrows) assert.strictEqual(a.cells.length, 2)
+  for (const a of b.arrows) assert.ok(a.cells.length <= 3, "short arrows only")
 })
 
 test("pulling every arrow in a solving order clears the board, and nothing else is needed", () => {

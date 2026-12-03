@@ -45,10 +45,10 @@ Then put it on the bar from the bar settings, or with `omarchy bar put io.github
 ### Updating
 
 ```bash
-omarchy plugin update io.github.itscallssh.knot --yes
+omarchy plugin update io.github.itscallssh.knot --yes && omarchy restart shell
 ```
 
-It updates without showing the changes or asking first. Your level and progress are kept.
+It updates without showing the changes or asking first, then restarts the shell so the new version loads. Your level and progress are kept.
 
 Your progress (your level, the highest level you've reached, and how many boards you've cleared) is saved in `~/.local/state/omarchy-knot/progress.json`.
 
